@@ -181,6 +181,8 @@ function Dashboard({ email }: { email: string }) {
       Estabelecimento: r.merchant ?? "",
       "CNPJ/CPF": r.tax_id ?? "",
       Categoria: r.category ?? "",
+      Projeto: r.project ?? "",
+      "Centro de custo": r.cost_center ?? "",
       "Forma de pagamento": r.payment_method ?? "",
       Moeda: r.currency ?? "",
       Total: r.total == null ? "" : Number(r.total),
@@ -239,7 +241,7 @@ function Dashboard({ email }: { email: string }) {
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              {["Data", "Estabelecimento", "Categoria", "Pagamento", "Itens", "Total", ""].map((h) => (
+              {["Data", "Estabelecimento", "Categoria", "Projeto / C. custo", "Pagamento", "Itens", "Total", ""].map((h) => (
                 <th key={h} className="px-3 py-2 font-medium">{h}</th>
               ))}
             </tr>
@@ -253,6 +255,10 @@ function Dashboard({ email }: { email: string }) {
                   {r.tax_id && <div className="text-xs text-muted-foreground">{r.tax_id}</div>}
                 </td>
                 <td className="px-3 py-2">{r.category}</td>
+                <td className="px-3 py-2">
+                  <div>{r.project ?? "—"}</div>
+                  {r.cost_center && <div className="text-xs text-muted-foreground">{r.cost_center}</div>}
+                </td>
                 <td className="px-3 py-2">{r.payment_method ?? "—"}</td>
                 <td className="px-3 py-2 text-muted-foreground">{((r.items as Item[]) ?? []).length}</td>
                 <td className="px-3 py-2 whitespace-nowrap font-medium">{brl(r.total == null ? null : Number(r.total), r.currency ?? "BRL")}</td>
@@ -272,7 +278,7 @@ function Dashboard({ email }: { email: string }) {
               </tr>
             ))}
             {!data.length && (
-              <tr><td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
+              <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
                 {receipts.isLoading ? "Carregando…" : "Nenhum recibo ainda."}
               </td></tr>
             )}
@@ -311,6 +317,8 @@ function EditDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => voi
     currency: receipt.currency ?? "BRL",
     payment_method: receipt.payment_method ?? "",
     category: receipt.category ?? "",
+    project: receipt.project ?? "",
+    cost_center: receipt.cost_center ?? "",
   });
   const save = useMutation({
     mutationFn: async () => {
@@ -319,16 +327,20 @@ function EditDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => voi
       const { error } = await supabase.from("receipts").update({
         merchant: f.merchant || null, tax_id: f.tax_id || null, receipt_date: f.receipt_date || null,
         total, currency: f.currency || "BRL", payment_method: f.payment_method || null, category: f.category || null,
+        project: f.project.trim() || null, cost_center: f.cost_center.trim() || null,
       }).eq("id", receipt.id);
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Recibo atualizado."); qc.invalidateQueries({ queryKey: ["receipts"] }); onClose(); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar."),
   });
-  const field = (k: keyof typeof f, label: string, type = "text") => (
+  const all = (qc.getQueryData(["receipts"]) as Receipt[] | undefined) ?? [];
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x))].sort();
+  const options = { projects: uniq(all.map((r) => r.project)), costCenters: uniq(all.map((r) => r.cost_center)) };
+  const field = (k: keyof typeof f, label: string, type = "text", list?: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={`e-${k}`}>{label}</Label>
-      <Input id={`e-${k}`} type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+      <Input id={`e-${k}`} type={type} {...(list ? { list } : {})} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
     </div>
   );
   return (
@@ -343,6 +355,10 @@ function EditDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => voi
           {field("currency", "Moeda")}
           {field("payment_method", "Forma de pagamento")}
           {field("category", "Categoria")}
+          {field("project", "Projeto", "text", "projects")}
+          {field("cost_center", "Centro de custo", "text", "cost-centers")}
+          <datalist id="projects">{options.projects.map((v) => <option key={v} value={v} />)}</datalist>
+          <datalist id="cost-centers">{options.costCenters.map((v) => <option key={v} value={v} />)}</datalist>
         </form>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancelar</Button>

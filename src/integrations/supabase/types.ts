@@ -17,6 +17,7 @@ export type Database = {
       receipts: {
         Row: {
           category: string | null
+          cost_center: string | null
           created_at: string
           currency: string | null
           file_name: string | null
@@ -26,6 +27,7 @@ export type Database = {
           items: NonNullable<Json>
           merchant: string | null
           payment_method: string | null
+          project: string | null
           receipt_date: string | null
           tax_id: string | null
           total: number | null
@@ -34,6 +36,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           category?: string | null
+          cost_center?: string | null
           created_at?: string
           currency?: string | null
           file_name?: string | null
@@ -43,6 +46,7 @@ export type Database = {
           items?: NonNullable<Json>
           merchant?: string | null
           payment_method?: string | null
+          project?: string | null
           receipt_date?: string | null
           tax_id?: string | null
           total?: number | null
@@ -50,6 +54,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          cost_center?: string | null
           created_at?: string
           currency?: string | null
           file_name?: string | null
@@ -59,6 +64,7 @@ export type Database = {
           items?: NonNullable<Json>
           merchant?: string | null
           payment_method?: string | null
+          project?: string | null
           receipt_date?: string | null
           tax_id?: string | null
           total?: number | null

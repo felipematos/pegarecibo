@@ -1,0 +1,1 @@
+ALTER TABLE public.receipts ADD COLUMN project text, ADD COLUMN cost_center text;
