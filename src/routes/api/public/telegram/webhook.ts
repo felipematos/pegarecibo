@@ -57,8 +57,25 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         const isPdf = doc?.mime_type === "application/pdf";
         const isImgDoc = doc?.mime_type?.startsWith("image/");
         if (!photo && !isPdf && !isImgDoc) {
-          await reply("Envie uma foto ou um PDF do recibo.");
-          await done();
+          const question = msg.text?.trim();
+          if (!question || question.startsWith("/")) {
+            await reply("Envie uma foto ou um PDF do recibo, ou me pergunte algo sobre seus recibos.");
+            await done();
+            return Response.json({ ok: true });
+          }
+          try {
+            tg("sendChatAction", { chat_id: chatId, action: "typing" }).catch(() => {});
+            const { answerQuestion } = await import("@/lib/telegram-agent.server");
+            const { sendDocument } = await import("@/lib/telegram.server");
+            const a = await answerQuestion(supabaseAdmin, link.user_id, question.slice(0, 2000));
+            if (a.file) await sendDocument(chatId, a.file, a.reply.slice(0, 1000));
+            else await reply(a.reply.slice(0, 4000));
+            await done();
+          } catch (e) {
+            console.error(e);
+            await reply("Não consegui responder agora. Tente de novo em instantes.");
+            await done(e instanceof Error ? e.message : "error");
+          }
           return Response.json({ ok: true });
         }
 

@@ -35,3 +35,4 @@ use the editor.
 - Telegram chats map to users via telegram_links (/start <code>); webhook at /api/public/telegram/webhook verifies X-Telegram-Bot-Api-Secret-Token derived from TELEGRAM_API_KEY.
 - Spreadsheet export is client-side xlsx — why: no server memory cost.
 - Original receipt files live in private storage bucket "receipts" at <user_id>/<uuid>.<ext>, referenced by receipts.file_path — why: per-user folder RLS.
+- Telegram text messages go to src/lib/telegram-agent.server.ts: user's receipts (max 1000) are passed to the model, which returns a reply plus optional xlsx/pdf export filters; files are built server-side (xlsx, pdf-lib) — why: simple, no tool-calling loop.

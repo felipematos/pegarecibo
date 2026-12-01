@@ -66,3 +66,12 @@ export async function webhookSecret() {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`telegram-webhook:${key}`));
   return btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+
+export async function sendDocument(chatId: number, file: { name: string; mime: string; bytes: Uint8Array }, caption?: string) {
+  const form = new FormData();
+  form.append("chat_id", String(chatId));
+  if (caption) form.append("caption", caption);
+  form.append("document", new Blob([new Uint8Array(file.bytes)], { type: file.mime }), file.name);
+  const res = await fetch(`${GATEWAY_URL}/sendDocument`, { method: "POST", headers: headers(), body: form });
+  if (!res.ok) throw new Error(`Telegram sendDocument failed [${res.status}]: ${await res.text()}`);
+}
