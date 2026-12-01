@@ -34,3 +34,4 @@ use the editor.
 - Browser converts PDFs to JPEGs (pdfjs) before upload; Telegram PDFs go to the model as input_file — why: no PDF renderer on Workers.
 - Telegram chats map to users via telegram_links (/start <code>); webhook at /api/public/telegram/webhook verifies X-Telegram-Bot-Api-Secret-Token derived from TELEGRAM_API_KEY.
 - Spreadsheet export is client-side xlsx — why: no server memory cost.
+- Original receipt files live in private storage bucket "receipts" at <user_id>/<uuid>.<ext>, referenced by receipts.file_path — why: per-user folder RLS.

@@ -20,6 +20,8 @@ export type Database = {
           created_at: string
           currency: string | null
           file_name: string | null
+          file_path: string | null
+          file_type: string | null
           id: string
           items: NonNullable<Json>
           merchant: string | null
@@ -35,6 +37,8 @@ export type Database = {
           created_at?: string
           currency?: string | null
           file_name?: string | null
+          file_path?: string | null
+          file_type?: string | null
           id?: string
           items?: NonNullable<Json>
           merchant?: string | null
@@ -49,6 +53,8 @@ export type Database = {
           created_at?: string
           currency?: string | null
           file_name?: string | null
+          file_path?: string | null
+          file_type?: string | null
           id?: string
           items?: NonNullable<Json>
           merchant?: string | null

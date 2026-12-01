@@ -6,13 +6,17 @@ import { readReceipt, saveReceipt } from "./receipts.server";
 export const extractReceipt = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ fileName: z.string().max(300), images: z.array(z.string().startsWith("data:image/")).min(1).max(5) }).parse(d),
+    z.object({ fileName: z.string().max(300), filePath: z.string().max(300).optional(), fileType: z.string().max(100).optional(), images: z.array(z.string().startsWith("data:image/")).min(1).max(5) }).parse(d),
   )
   .handler(async ({ data, context }) => {
     const { GatewayError } = await import("@lovable.dev/ai-gateway");
     try {
       const r = await readReceipt(data.images.map((url) => ({ kind: "image" as const, url })));
-      return { id: await saveReceipt(context.supabase, context.userId, r, data.fileName) };
+      const file =
+        data.filePath && data.filePath.startsWith(`${context.userId}/`)
+          ? { path: data.filePath, type: data.fileType ?? "" }
+          : undefined;
+      return { id: await saveReceipt(context.supabase, context.userId, r, data.fileName, file) };
     } catch (e) {
       console.error(e);
       if (e instanceof GatewayError) throw new Error("Não foi possível ler o recibo agora. Tente novamente.");

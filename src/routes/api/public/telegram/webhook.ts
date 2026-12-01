@@ -65,13 +65,19 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
         try {
           const fileId = photo ? photo.file_id : doc!.file_id;
           const name = photo ? "telegram-foto.jpg" : (doc!.file_name ?? "recibo");
-          const b64 = toBase64(await downloadFile(fileId));
+          const bytes = await downloadFile(fileId);
+          const b64 = toBase64(bytes);
+          const mime = photo ? "image/jpeg" : (doc!.mime_type ?? "application/octet-stream");
+          const ext = isPdf ? "pdf" : mime.split("/")[1] ?? "jpg";
+          const path = `${link.user_id}/${crypto.randomUUID()}.${ext}`;
+          const up = await supabaseAdmin.storage.from("receipts").upload(path, bytes, { contentType: mime });
+          if (up.error) console.error(up.error);
           const r = await readReceipt(
             isPdf
               ? [{ kind: "pdf", filename: name, dataUrl: `data:application/pdf;base64,${b64}` }]
               : [{ kind: "image", url: `data:${doc?.mime_type ?? "image/jpeg"};base64,${b64}` }],
           );
-          await saveReceipt(supabaseAdmin, link.user_id, r, name);
+          await saveReceipt(supabaseAdmin, link.user_id, r, name, up.error ? undefined : { path, type: mime });
           const total = r.total == null ? "valor não identificado" : r.total.toLocaleString("pt-BR", { style: "currency", currency: r.currency || "BRL" });
           await reply(`🧾 Recibo salvo na planilha: ${r.merchant ?? "Estabelecimento"} — ${total}`);
           await done();

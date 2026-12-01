@@ -63,6 +63,7 @@ export async function readReceipt(inputs: ReceiptInput[]) {
 
 export async function saveReceipt(
   client: SupabaseClient<Database>, userId: string, r: Awaited<ReturnType<typeof readReceipt>>, fileName: string,
+  file?: { path: string; type: string },
 ) {
   const date = r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
   const { data, error } = await client
@@ -71,6 +72,7 @@ export async function saveReceipt(
       user_id: userId, merchant: r.merchant, tax_id: r.tax_id, receipt_date: date, total: r.total,
       currency: r.currency, payment_method: r.payment_method, category: r.category,
       items: r.items as never, file_name: fileName,
+      file_path: file?.path ?? null, file_type: file?.type ?? null,
     })
     .select("id")
     .single();

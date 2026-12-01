@@ -4,13 +4,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Download, FileUp, Send, Loader2, LogOut, Trash2 } from "lucide-react";
+import { Download, Eye, FileUp, Pencil, Send, Loader2, LogOut, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { extractReceipt, getTelegramLink } from "@/lib/receipts.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import type { Database } from "@/integrations/supabase/types";
+
+type Receipt = Database["public"]["Tables"]["receipts"]["Row"];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -122,7 +130,15 @@ function Dashboard({ email }: { email: string }) {
     mutationFn: async (file: File) => {
       const { fileToImages } = await import("@/lib/file-to-images");
       const images = await fileToImages(file);
-      return extract({ data: { fileName: file.name, images } });
+      const { data: u } = await supabase.auth.getUser();
+      let filePath: string | undefined;
+      if (u.user) {
+        const ext = file.name.split(".").pop() || "bin";
+        const path = `${u.user.id}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await supabase.storage.from("receipts").upload(path, file, { contentType: file.type });
+        if (!error) filePath = path;
+      }
+      return extract({ data: { fileName: file.name, images, fileType: file.type, ...(filePath ? { filePath } : {}) } });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["receipts"] }),
     onError: (e, file) => toast.error(`${file.name}: ${e instanceof Error ? e.message : "erro ao ler"}`),
@@ -130,12 +146,24 @@ function Dashboard({ email }: { email: string }) {
   });
 
   const remove = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("receipts").delete().eq("id", id);
+    mutationFn: async (r: Receipt) => {
+      const { error } = await supabase.from("receipts").delete().eq("id", r.id);
       if (error) throw error;
+      if (r.file_path) await supabase.storage.from("receipts").remove([r.file_path]);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["receipts"] }),
+    onSuccess: () => { setDeleting(null); toast.success("Recibo excluído."); qc.invalidateQueries({ queryKey: ["receipts"] }); },
+    onError: () => toast.error("Não foi possível excluir."),
   });
+  const [editing, setEditing] = useState<Receipt | null>(null);
+  const [deleting, setDeleting] = useState<Receipt | null>(null);
+
+  async function viewOriginal(r: Receipt) {
+    if (!r.file_path) { toast.error("O arquivo original deste recibo não foi guardado."); return; }
+    const w = window.open("", "_blank");
+    const { data, error } = await supabase.storage.from("receipts").createSignedUrl(r.file_path, 600);
+    if (error || !data) { w?.close(); toast.error("Não foi possível abrir o arquivo."); return; }
+    if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  }
 
   function onFiles(files: FileList | null) {
     if (!files) return;
@@ -229,9 +257,17 @@ function Dashboard({ email }: { email: string }) {
                 <td className="px-3 py-2 text-muted-foreground">{((r.items as Item[]) ?? []).length}</td>
                 <td className="px-3 py-2 whitespace-nowrap font-medium">{brl(r.total == null ? null : Number(r.total), r.currency ?? "BRL")}</td>
                 <td className="px-3 py-2">
-                  <Button variant="ghost" size="icon" aria-label="Apagar" onClick={() => remove.mutate(r.id)}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="icon" aria-label="Ver original" title="Ver original" onClick={() => viewOriginal(r)} disabled={!r.file_path}>
+                      <Eye className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Editar" title="Editar" onClick={() => setEditing(r)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Excluir" title="Excluir" onClick={() => setDeleting(r)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -243,6 +279,76 @@ function Dashboard({ email }: { email: string }) {
           </tbody>
         </table>
       </div>
+
+      {editing && <EditDialog receipt={editing} onClose={() => setEditing(null)} />}
+      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir recibo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleting?.merchant ?? "Este recibo"} e o arquivo original serão apagados. Não dá para desfazer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); if (deleting) remove.mutate(deleting); }} disabled={remove.isPending}>
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
+  );
+}
+
+function EditDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({
+    merchant: receipt.merchant ?? "",
+    tax_id: receipt.tax_id ?? "",
+    receipt_date: receipt.receipt_date ?? "",
+    total: receipt.total == null ? "" : String(receipt.total),
+    currency: receipt.currency ?? "BRL",
+    payment_method: receipt.payment_method ?? "",
+    category: receipt.category ?? "",
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      const total = f.total.trim() === "" ? null : Number(f.total.replace(",", "."));
+      if (total != null && Number.isNaN(total)) throw new Error("Valor total inválido.");
+      const { error } = await supabase.from("receipts").update({
+        merchant: f.merchant || null, tax_id: f.tax_id || null, receipt_date: f.receipt_date || null,
+        total, currency: f.currency || "BRL", payment_method: f.payment_method || null, category: f.category || null,
+      }).eq("id", receipt.id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Recibo atualizado."); qc.invalidateQueries({ queryKey: ["receipts"] }); onClose(); },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar."),
+  });
+  const field = (k: keyof typeof f, label: string, type = "text") => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`e-${k}`}>{label}</Label>
+      <Input id={`e-${k}`} type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+    </div>
+  );
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Editar recibo</DialogTitle></DialogHeader>
+        <form id="edit-receipt" className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+          <div className="sm:col-span-2">{field("merchant", "Estabelecimento")}</div>
+          {field("tax_id", "CNPJ/CPF")}
+          {field("receipt_date", "Data", "date")}
+          {field("total", "Total")}
+          {field("currency", "Moeda")}
+          {field("payment_method", "Forma de pagamento")}
+          {field("category", "Categoria")}
+        </form>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form="edit-receipt" disabled={save.isPending}>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
