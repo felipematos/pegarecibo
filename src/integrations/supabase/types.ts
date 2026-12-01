@@ -23,6 +23,7 @@ export type Database = {
           file_name: string | null
           file_path: string | null
           file_type: string | null
+          fx_rate: number | null
           id: string
           items: NonNullable<Json>
           merchant: string | null
@@ -31,6 +32,7 @@ export type Database = {
           receipt_date: string | null
           tax_id: string | null
           total: number | null
+          total_brl: number | null
           user_id: string
         }
         ComputedFields: never
@@ -42,6 +44,7 @@ export type Database = {
           file_name?: string | null
           file_path?: string | null
           file_type?: string | null
+          fx_rate?: number | null
           id?: string
           items?: NonNullable<Json>
           merchant?: string | null
@@ -50,6 +53,7 @@ export type Database = {
           receipt_date?: string | null
           tax_id?: string | null
           total?: number | null
+          total_brl?: number | null
           user_id?: string
         }
         Update: {
@@ -60,6 +64,7 @@ export type Database = {
           file_name?: string | null
           file_path?: string | null
           file_type?: string | null
+          fx_rate?: number | null
           id?: string
           items?: NonNullable<Json>
           merchant?: string | null
@@ -68,6 +73,7 @@ export type Database = {
           receipt_date?: string | null
           tax_id?: string | null
           total?: number | null
+          total_brl?: number | null
           user_id?: string
         }
         Relationships: []

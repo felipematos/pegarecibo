@@ -39,7 +39,7 @@ export async function answerQuestion(
   const rows = data ?? [];
   const compact = rows.map((r) => ({
     id: r.id, data: r.receipt_date, estabelecimento: r.merchant, cnpj: r.tax_id, categoria: r.category, projeto: r.project, centro_custo: r.cost_center,
-    pagamento: r.payment_method, total: r.total == null ? null : Number(r.total), moeda: r.currency, itens: r.items,
+    pagamento: r.payment_method, total: r.total == null ? null : Number(r.total), moeda: r.currency, total_brl: r.total_brl == null ? null : Number(r.total_brl), cambio: r.fx_rate == null ? null : Number(r.fx_rate), itens: r.items,
   }));
 
   const { streamResponse } = await import("@lovable.dev/ai-gateway");
@@ -49,7 +49,7 @@ export async function answerQuestion(
     instructions:
       `Você é o assistente da planilha de recibos do usuário, respondendo pelo Telegram. Hoje é ${new Date().toISOString().slice(0, 10)}. ` +
       "Responda só com base nos recibos fornecidos; calcule somas com cuidado; valores em R$ no formato brasileiro; datas dd/mm/aaaa. " +
-      "Seja breve, texto simples sem markdown. Se o usuário pedir a planilha/arquivo em Excel use export_format xlsx; em PDF use pdf; " +
+      "Para somas em reais de recibos em moeda estrangeira use total_brl. Seja breve, texto simples sem markdown. Se o usuário pedir a planilha/arquivo em Excel use export_format xlsx; em PDF use pdf; " +
       "preencha os filtros (datas, categorias, projetos, centros de custo, ids) só quando o pedido limitar o conteúdo, senão null. Não invente dados.",
     input: [
       { role: "user", content: [{ type: "input_text", text: `Recibos (JSON):\n${JSON.stringify(compact)}\n\nPergunta: ${question}` }] },
@@ -87,6 +87,8 @@ async function toXlsx(rows: Row[]) {
     Data: fmtDate(r.receipt_date), Estabelecimento: r.merchant ?? "", "CNPJ/CPF": r.tax_id ?? "",
     Categoria: r.category ?? "", Projeto: r.project ?? "", "Centro de custo": r.cost_center ?? "", "Forma de pagamento": r.payment_method ?? "", Moeda: r.currency ?? "",
     Total: r.total == null ? "" : Number(r.total),
+    "Total (R$)": r.total_brl != null ? Number(r.total_brl) : (r.currency ?? "BRL") === "BRL" && r.total != null ? Number(r.total) : "",
+    "Câmbio": r.fx_rate == null ? "" : Number(r.fx_rate),
     Itens: ((r.items as Item[]) ?? []).map((i) => `${i.quantity ?? 1}x ${i.description} (${i.amount ?? ""})`).join("; "),
   })));
   const wb = XLSX.utils.book_new();
@@ -113,7 +115,7 @@ async function toPdf(rows: Row[]) {
   for (const r of rows) {
     if (y < 50) { page = doc.addPage([595, 842]); y = 800; header(); }
     const t = r.total == null ? null : Number(r.total);
-    total += t ?? 0;
+    total += Number(r.total_brl ?? ((r.currency ?? "BRL") === "BRL" ? t ?? 0 : 0));
     const vals = [fmtDate(r.receipt_date), r.merchant ?? "", r.category ?? "", [r.project, r.cost_center].filter(Boolean).join(" / "), r.payment_method ?? "", brl(t, r.currency ?? "BRL")];
     let x = 40;
     vals.forEach((v, i) => { const c = cols[i]!; page.drawText(cut(v, c.w - 6), { x, y, size: 9, font }); x += c.w; });

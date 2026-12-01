@@ -66,9 +66,13 @@ export async function saveReceipt(
   file?: { path: string; type: string },
 ) {
   const date = r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+  const { toBrl } = await import("./fx");
+  const fx = await toBrl(r.total, r.currency, date);
   const { data, error } = await client
     .from("receipts")
     .insert({
+      ...(await (await import("./fx")).toBrl(r.total, r.currency, date)),
+      ...fx,
       user_id: userId, merchant: r.merchant, tax_id: r.tax_id, receipt_date: date, total: r.total,
       currency: r.currency, payment_method: r.payment_method, category: r.category,
       items: r.items as never, file_name: fileName,

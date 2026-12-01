@@ -186,6 +186,8 @@ function Dashboard({ email }: { email: string }) {
       "Forma de pagamento": r.payment_method ?? "",
       Moeda: r.currency ?? "",
       Total: r.total == null ? "" : Number(r.total),
+      "Total (R$)": r.total_brl != null ? Number(r.total_brl) : (r.currency ?? "BRL") === "BRL" && r.total != null ? Number(r.total) : "",
+      "Câmbio": r.fx_rate == null ? "" : Number(r.fx_rate),
       Itens: ((r.items as Item[]) ?? []).map((i) => `${i.quantity ?? 1}x ${i.description} (${i.amount ?? ""})`).join("; "),
       Arquivo: r.file_name ?? "",
     }));
@@ -196,7 +198,7 @@ function Dashboard({ email }: { email: string }) {
   }
 
   const data = receipts.data ?? [];
-  const total = data.reduce((s, r) => s + Number(r.total ?? 0), 0);
+  const total = data.reduce((s, r) => s + Number(r.total_brl ?? ((r.currency ?? "BRL") === "BRL" ? r.total ?? 0 : 0)), 0);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
@@ -241,7 +243,7 @@ function Dashboard({ email }: { email: string }) {
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              {["Data", "Estabelecimento", "Categoria", "Projeto / C. custo", "Pagamento", "Itens", "Total", ""].map((h) => (
+              {["Data", "Estabelecimento", "Categoria", "Projeto / C. custo", "Pagamento", "Itens", "Moeda", "Total", ""].map((h) => (
                 <th key={h} className="px-3 py-2 font-medium">{h}</th>
               ))}
             </tr>
@@ -261,7 +263,13 @@ function Dashboard({ email }: { email: string }) {
                 </td>
                 <td className="px-3 py-2">{r.payment_method ?? "—"}</td>
                 <td className="px-3 py-2 text-muted-foreground">{((r.items as Item[]) ?? []).length}</td>
-                <td className="px-3 py-2 whitespace-nowrap font-medium">{brl(r.total == null ? null : Number(r.total), r.currency ?? "BRL")}</td>
+                <td className="px-3 py-2">{r.currency ?? "BRL"}</td>
+                <td className="px-3 py-2 whitespace-nowrap font-medium">
+                  {brl(r.total == null ? null : Number(r.total), r.currency ?? "BRL")}
+                  {r.total_brl != null && (
+                    <div className="text-xs font-normal text-muted-foreground" title={`Câmbio ${Number(r.fx_rate)}`}>≈ {brl(Number(r.total_brl))}</div>
+                  )}
+                </td>
                 <td className="px-3 py-2">
                   <div className="flex justify-end gap-1">
                     <Button variant="ghost" size="icon" aria-label="Ver original" title="Ver original" onClick={() => viewOriginal(r)} disabled={!r.file_path}>
@@ -278,7 +286,7 @@ function Dashboard({ email }: { email: string }) {
               </tr>
             ))}
             {!data.length && (
-              <tr><td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
+              <tr><td colSpan={9} className="px-3 py-10 text-center text-muted-foreground">
                 {receipts.isLoading ? "Carregando…" : "Nenhum recibo ainda."}
               </td></tr>
             )}
@@ -324,7 +332,10 @@ function EditDialog({ receipt, onClose }: { receipt: Receipt; onClose: () => voi
     mutationFn: async () => {
       const total = f.total.trim() === "" ? null : Number(f.total.replace(",", "."));
       if (total != null && Number.isNaN(total)) throw new Error("Valor total inválido.");
+      const { toBrl } = await import("@/lib/fx");
+      const fx = await toBrl(total, f.currency, f.receipt_date || null);
       const { error } = await supabase.from("receipts").update({
+        ...fx,
         merchant: f.merchant || null, tax_id: f.tax_id || null, receipt_date: f.receipt_date || null,
         total, currency: f.currency || "BRL", payment_method: f.payment_method || null, category: f.category || null,
         project: f.project.trim() || null, cost_center: f.cost_center.trim() || null,

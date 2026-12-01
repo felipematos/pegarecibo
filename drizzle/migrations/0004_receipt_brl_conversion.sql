@@ -1,0 +1,1 @@
+ALTER TABLE public.receipts ADD COLUMN total_brl numeric(12,2), ADD COLUMN fx_rate numeric(14,6);
