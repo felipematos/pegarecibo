@@ -33,6 +33,7 @@ use the editor.
 - Receipt reading lives in src/lib/receipts.server.ts (readReceipt/saveReceipt), shared by the upload server fn and the Telegram webhook — why: one extraction pipeline.
 - Browser converts PDFs to JPEGs (pdfjs) before upload; Telegram PDFs go to the model as input_file — why: no PDF renderer on Workers.
 - Telegram chats map to users via telegram_links (/start <code>); webhook at /api/public/telegram/webhook verifies X-Telegram-Bot-Api-Secret-Token derived from TELEGRAM_API_KEY.
+- Unlinked Telegram chats get a 24h invite link (?tg=<code>, table telegram_pending); the app stores it in localStorage across sign-in and claims it via claimTelegram — why: OAuth redirect drops query strings.
 - Spreadsheet export is client-side xlsx — why: no server memory cost.
 - Original receipt files live in private storage bucket "receipts" at <user_id>/<uuid>.<ext>, referenced by receipts.file_path — why: per-user folder RLS.
 - Telegram text messages go to src/lib/telegram-agent.server.ts: user's receipts (max 1000) are passed to the model, which returns a reply plus optional xlsx/pdf export filters; files are built server-side (xlsx, pdf-lib) — why: simple, no tool-calling loop.

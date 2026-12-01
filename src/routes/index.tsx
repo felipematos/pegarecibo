@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Download, Eye, FileUp, Pencil, Send, Loader2, LogOut, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
-import { extractReceipt, getTelegramLink } from "@/lib/receipts.functions";
+import { claimTelegram, extractReceipt, getTelegramLink } from "@/lib/receipts.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -40,6 +40,13 @@ function Index() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("tg");
+    if (code) {
+      localStorage.setItem("pending_tg", code);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, []);
   if (session === undefined) return <div className="min-h-screen" />;
   return session ? <Dashboard email={session.user.email ?? ""} /> : <Auth />;
@@ -107,6 +114,15 @@ function Dashboard({ email }: { email: string }) {
   const extract = useServerFn(extractReceipt);
   const [pending, setPending] = useState(0);
   const linkFn = useServerFn(getTelegramLink);
+  const claimFn = useServerFn(claimTelegram);
+  useEffect(() => {
+    const code = localStorage.getItem("pending_tg");
+    if (!code) return;
+    localStorage.removeItem("pending_tg");
+    claimFn({ data: { code } })
+      .then((r) => (r.ok ? toast.success("Telegram ligado à sua conta!") : toast.error("Link do Telegram expirado. Mande uma mensagem ao bot para receber outro.")))
+      .catch(() => toast.error("Não foi possível ligar o Telegram."));
+  }, [claimFn]);
   const tgLink = useMutation({
     mutationFn: () => linkFn(),
     onSuccess: (r) => {

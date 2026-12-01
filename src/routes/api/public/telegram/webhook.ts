@@ -47,7 +47,10 @@ export const Route = createFileRoute("/api/public/telegram/webhook")({
 
         const { data: link } = await supabaseAdmin.from("telegram_links").select("user_id").eq("chat_id", chatId).maybeSingle();
         if (!link) {
-          await reply("Olá! Para começar, abra o app de Recibos e toque em “Ligar Telegram”.");
+          const code = crypto.randomUUID().replace(/-/g, "");
+          await supabaseAdmin.from("telegram_pending").insert({ code, chat_id: chatId });
+          const url = `${new URL(request.url).origin}/?tg=${code}`;
+          await reply(`Olá! Eu leio seus recibos e organizo tudo numa planilha.\n\nPara começar, crie sua conta ou entre por este link (vale por 24 horas):\n${url}\n\nDepois disso é só me mandar fotos ou PDFs de recibos.`);
           await done();
           return Response.json({ ok: true });
         }

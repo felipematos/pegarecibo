@@ -100,6 +100,25 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_pending: {
+        Row: {
+          chat_id: number
+          code: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          code: string
+          created_at?: string
+        }
+        Update: {
+          chat_id?: number
+          code?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       telegram_updates: {
         Row: {
           created_at: string
