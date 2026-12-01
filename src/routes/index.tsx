@@ -243,7 +243,7 @@ function Dashboard({ email }: { email: string }) {
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-muted/60 text-left">
             <tr>
-              {["Data", "Estabelecimento", "Categoria", "Projeto / C. custo", "Pagamento", "Itens", "Moeda", "Total", ""].map((h) => (
+              {["Data", "Estabelecimento", "Categoria", "Projeto / C. custo", "Pagamento", "Itens", "Moeda", "Total", "Total (R$)", ""].map((h) => (
                 <th key={h} className="px-3 py-2 font-medium">{h}</th>
               ))}
             </tr>
@@ -266,9 +266,14 @@ function Dashboard({ email }: { email: string }) {
                 <td className="px-3 py-2">{r.currency ?? "BRL"}</td>
                 <td className="px-3 py-2 whitespace-nowrap font-medium">
                   {brl(r.total == null ? null : Number(r.total), r.currency ?? "BRL")}
-                  {r.total_brl != null && (
-                    <div className="text-xs font-normal text-muted-foreground" title={`Câmbio ${Number(r.fx_rate)}`}>≈ {brl(Number(r.total_brl))}</div>
-                  )}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap font-medium">
+                  {r.total_brl != null ? (
+                    <>
+                      {brl(Number(r.total_brl))}
+                      <div className="text-xs font-normal text-muted-foreground">câmbio {Number(r.fx_rate).toLocaleString("pt-BR", { maximumFractionDigits: 6 })}</div>
+                    </>
+                  ) : (r.currency ?? "BRL") === "BRL" ? brl(r.total == null ? null : Number(r.total)) : "—"}
                 </td>
                 <td className="px-3 py-2">
                   <div className="flex justify-end gap-1">
@@ -286,7 +291,7 @@ function Dashboard({ email }: { email: string }) {
               </tr>
             ))}
             {!data.length && (
-              <tr><td colSpan={9} className="px-3 py-10 text-center text-muted-foreground">
+              <tr><td colSpan={10} className="px-3 py-10 text-center text-muted-foreground">
                 {receipts.isLoading ? "Carregando…" : "Nenhum recibo ainda."}
               </td></tr>
             )}
