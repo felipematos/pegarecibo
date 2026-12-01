@@ -14,7 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      receipts: {
+        Row: {
+          category: string | null
+          created_at: string
+          currency: string | null
+          file_name: string | null
+          id: string
+          items: NonNullable<Json>
+          merchant: string | null
+          payment_method: string | null
+          receipt_date: string | null
+          tax_id: string | null
+          total: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string
+          currency?: string | null
+          file_name?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          merchant?: string | null
+          payment_method?: string | null
+          receipt_date?: string | null
+          tax_id?: string | null
+          total?: number | null
+          user_id?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          currency?: string | null
+          file_name?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          merchant?: string | null
+          payment_method?: string | null
+          receipt_date?: string | null
+          tax_id?: string | null
+          total?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

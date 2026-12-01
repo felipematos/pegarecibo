@@ -1,6 +1,5 @@
 # Roadmap
-- [ ] Conectar WhatsApp (aguarda usuário)
-- [ ] Conectar Google Sheets (aguarda usuário)
-- [ ] Webhook WhatsApp + caixa de entrada
-- [ ] Ler recibo (foto/PDF) com IA
-- [ ] Adicionar linha no Google Sheets
+- [ ] Envio de recibo (foto/PDF) no app
+- [ ] Ler recibo com IA
+- [ ] Planilha no app + exportar Excel
+- [ ] Receber recibos pelo Telegram (bot)
