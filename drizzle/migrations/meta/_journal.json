@@ -8,6 +8,13 @@
       "when": 1796143005029,
       "tag": "0000_create_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796143139875,
+      "tag": "0001_telegram_links",
+      "breakpoints": true
     }
   ]
 }

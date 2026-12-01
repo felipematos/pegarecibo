@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Receipts app
+- Receipt reading lives in src/lib/receipts.server.ts (readReceipt/saveReceipt), shared by the upload server fn and the Telegram webhook — why: one extraction pipeline.
+- Browser converts PDFs to JPEGs (pdfjs) before upload; Telegram PDFs go to the model as input_file — why: no PDF renderer on Workers.
+- Telegram chats map to users via telegram_links (/start <code>); webhook at /api/public/telegram/webhook verifies X-Telegram-Bot-Api-Secret-Token derived from TELEGRAM_API_KEY.
+- Spreadsheet export is client-side xlsx — why: no server memory cost.

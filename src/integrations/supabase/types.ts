@@ -60,6 +60,53 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_links: {
+        Row: {
+          chat_id: number | null
+          created_at: string
+          link_code: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: number | null
+          created_at?: string
+          link_code: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: number | null
+          created_at?: string
+          link_code?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      telegram_updates: {
+        Row: {
+          created_at: string
+          error: string | null
+          payload: NonNullable<Json>
+          processed_at: string | null
+          update_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          update_id: number
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          update_id?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

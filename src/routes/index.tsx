@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Download, FileUp, Loader2, LogOut, Trash2 } from "lucide-react";
+import { Download, FileUp, Send, Loader2, LogOut, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { extractReceipt } from "@/lib/receipts.functions";
+import { extractReceipt, getTelegramLink } from "@/lib/receipts.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,6 +88,16 @@ function Dashboard({ email }: { email: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const extract = useServerFn(extractReceipt);
   const [pending, setPending] = useState(0);
+  const linkFn = useServerFn(getTelegramLink);
+  const tgLink = useMutation({
+    mutationFn: () => linkFn(),
+    onSuccess: (r) => {
+      if (!r.bot) { toast.error("Bot do Telegram indisponível no momento."); return; }
+      window.open(`https://t.me/${r.bot}?start=${r.code}`, "_blank");
+      toast.success(r.linked ? "Telegram já ligado — é só enviar recibos ao bot." : "Toque em Iniciar no Telegram para ligar sua conta.");
+    },
+    onError: () => toast.error("Não foi possível gerar o link do Telegram."),
+  });
 
   const receipts = useQuery({
     queryKey: ["receipts"],
@@ -168,7 +178,13 @@ function Dashboard({ email }: { email: string }) {
         <FileUp className="size-8 text-muted-foreground" />
         <p className="text-sm text-muted-foreground">Arraste fotos ou PDFs de recibos aqui</p>
         <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => onFiles(e.target.files)} />
-        <Button onClick={() => fileRef.current?.click()}>Enviar recibos</Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button onClick={() => fileRef.current?.click()}>Enviar recibos</Button>
+          <Button variant="outline" onClick={() => tgLink.mutate()} disabled={tgLink.isPending}>
+            <Send className="size-4" /> Ligar Telegram
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Ou mande a foto/PDF para o bot no Telegram e ela aparece aqui.</p>
         {pending > 0 && (
           <p className="flex items-center gap-2 text-sm"><Loader2 className="size-4 animate-spin" /> Lendo {pending} recibo(s)…</p>
         )}

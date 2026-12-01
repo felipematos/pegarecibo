@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Envio de recibo (foto/PDF) no app
-- [ ] Ler recibo com IA
-- [ ] Planilha no app + exportar Excel
-- [ ] Receber recibos pelo Telegram (bot)
+- [x] Envio de recibo (foto/PDF) no app
+- [x] Ler recibo com IA
+- [x] Planilha no app + exportar Excel
+- [x] Receber recibos pelo Telegram (bot)
