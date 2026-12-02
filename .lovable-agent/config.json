@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "pegarecibo",
+    "production_url": "https://pegarecibo.lovable.app",
+    "lovable_url": "https://lovable.dev/projects/e945b7ff-38f2-421a-a0c4-f330c491c023",
+    "github_url": "https://github.com/felipematos/pegarecibo",
+    "backend": "lovable-cloud",
+    "supabase_ref": "",
+    "architecture": "tanstack-start"
+  },
+  "sync": {
+    "branch": "main",
+    "auto_sync": true,
+    "auto_push": false
+  },
+  "deploy": {
+    "mode": "auto",
+    "yolo_mode": true,
+    "confirm_migrations": false,
+    "test_after_deploy": "smoke",
+    "use_drafts": "off"
+  },
+  "testing": {
+    "enabled": true,
+    "preview_url": "https://preview--pegarecibo.lovable.app",
+    "access_method": "browser-login",
+    "token_captured": "",
+    "token_expires": "",
+    "test_after_implementation": true,
+    "test_after_deploy": "smoke",
+    "last_synced_commit": ""
+  },
+  "inventory": {
+    "edge_functions": [],
+    "migrations": [],
+    "secrets": []
+  }
+}

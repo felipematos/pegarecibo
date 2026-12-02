@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Lovable preview token (never commit)
+.lovable-agent/preview-token.local
+.claude/lovable-claude/test/preview-token.local
