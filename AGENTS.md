@@ -37,3 +37,18 @@ use the editor.
 - Spreadsheet export is client-side xlsx — why: no server memory cost.
 - Original receipt files live in private storage bucket "receipts" at <user_id>/<uuid>.<ext>, referenced by receipts.file_path — why: per-user folder RLS.
 - Telegram text messages go to src/lib/telegram-agent.server.ts: user's receipts (max 1000) are passed to the model, which returns a reply plus optional xlsx/pdf export filters; files are built server-side (xlsx, pdf-lib) — why: simple, no tool-calling loop.
+
+<!-- lovable-local-agent:start -->
+## Lovable local-agent rules (YOLO and preview tests)
+
+These instructions apply only to the local coding agent. Do not copy them into Lovable chat, Project knowledge, or Workspace knowledge.
+
+Canonical settings live in `.lovable-agent/config.json` (Lovable Agent Skills v2.3.2+).
+
+- **YOLO is on** (`deploy.yolo_mode: true`), authorized by Felipe on 02/12/2026 15:14 BRT (t91u). Submit in-scope Lovable apply/deploy prompts without asking again. `deploy.mode: auto` selects transport (browser, then MCP, then a manual prompt); it does not enable YOLO by itself.
+- **Automatic tests are on:** `testing.enabled: true`, `testing.test_after_implementation: true`, and `test_after_deploy: smoke`. After implementation, run the affected Preview plans (`--changed` or `--smoke`). After a YOLO deploy, run smoke plans. If Preview/browser access is unavailable, give a manual checklist and do not block. Mark destructive, paid, or irreversible steps `[MANUAL]`.
+- **Apply, test, publish** (t90u, 02/12/2026 15:13 BRT): ordinary migrations, edge functions, jobs, and other Lovable-backend actions do not need prior product-owner approval (`deploy.confirm_migrations: false`). After a hosted apply or deploy, test; if the tests pass, publish. Take a backup and check before destructive or backward-incompatible SQL. Never apply schema with `query_database`, the Cloud SQL editor, or other raw DDL — prepare files locally, then use one minimal apply prompt.
+- Lovable credits are pre-authorized only for essential hosted-backend steps. YOLO does not authorize credit purchases, auto top-up, accepting Lovable drafts, or edits to Project/Workspace knowledge.
+- Auto-push is a separate setting and is left off in this config. In Plano B, the executor still opens a draft PR and does not push to `main` itself.
+- Never use Cursor agents or `cursor/*` models. Never commit secrets or `.lovable-agent/preview-token.local`.
+<!-- lovable-local-agent:end -->
